@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Projekt nawigacji na luxmed.pl — Adam Majnert</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20fill%3D%22%23FFFAF0%22%20stroke%3D%22%231a1815%22%20stroke-width%3D%223%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2238%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2C%20serif%22%20font-size%3D%2220%22%20font-weight%3D%22700%22%20letter-spacing%3D%221%22%20fill%3D%22%231a1815%22%3EAM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #FFFAF0; --bg-soft: #FFE8B8; --ink: #161410; --ink-soft: #545454;
+    --line: #161410; --accent: #2D5BFF; --accent-text: #1A3FCC;
+    --surface: #FFFFFF; --container: 1240px; --ease: cubic-bezier(.16,1,.3,1);
+  }
+  *, *::before, *::after{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--bg); color:var(--ink); font-family:'DM Sans',-apple-system,sans-serif; line-height:1.6; }
+  a{ color:inherit; }
+  .nav{
+    position:sticky; top:0; z-index:1350;
+    background:rgb(255,250,240);
+    border-bottom:1px solid var(--line);
+    transition:border-color .3s var(--ease),box-shadow .3s var(--ease);
+  }
+  
+  .nav.scrolled{ border-color:var(--line); box-shadow:0 1px 0 rgba(0,0,0,0.02); }
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    height:76px; max-width:var(--container); margin:0 auto; padding:0 24px;
+  }
+  @media(min-width:1024px){ .nav-inner{ padding:0 48px; } }
+  .logo{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); flex-shrink:0; }
+  .logo-mark{
+    width:42px; height:42px; border-radius:0; border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Archivo Black',sans-serif; font-size:15px; letter-spacing:0.5px;
+    transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease);
+  }
+  .logo:hover .logo-mark{ background:var(--ink); color:var(--bg); transform:rotate(-8deg); }
+  .logo-text{ font-family:'Archivo Black',sans-serif; font-size:17px; letter-spacing:0.02em; display:none; }
+  @media(min-width:640px){ .logo-text{ display:block; } }
+  .nav-links{
+    display:none; align-items:center; gap:40px; list-style:none; margin:0; padding:0;
+    font-size:15px; font-weight:500;
+  }
+  @media(min-width:880px){ .nav-links{ display:flex; } }
+  .nav-links a{
+    text-decoration:none; position:relative; padding:6px 2px; color:var(--ink);
+    transition:color .2s var(--ease);
+  }
+  .nav-links a::after{
+    content:''; position:absolute; left:0; right:100%; bottom:-2px;
+    height:1.5px; background:var(--accent); transition:right .3s var(--ease);
+  }
+  .nav-links a:hover{ color:var(--accent-text); }
+  .nav-links a:hover::after{ right:0; }
+  .menu-toggle{
+    position:relative; z-index:1400; display:flex; align-items:center; justify-content:center;
+    width:44px; height:44px; border-radius:0; border:none; background:transparent;
+    cursor:pointer; flex-direction:column; gap:5px; padding:0;
+  }
+  @media(min-width:880px){ .menu-toggle{ display:none; } }
+  .menu-label{ font-size:9px; font-weight:700; letter-spacing:0.08em; color:var(--ink); line-height:1; margin-top:1px; }
+  .menu-toggle svg{ display:block; width:20px; height:14px; }
+  .menu-toggle svg line{ stroke:currentColor; stroke-width:1.5; stroke-linecap:square; transition:opacity .2s var(--ease),transform .3s var(--ease); transform-origin:50% 50%; transform-box:fill-box; }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(1){ transform:translateY(5px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(2){ opacity:0; }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(3){ transform:translateY(-5px) rotate(-45deg); }
+  .menu-toggle[aria-expanded="true"] span:nth-child(1){ transform:translateY(6.5px) rotate(45deg)!important; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(2){ opacity:0!important; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(3){ transform:translateY(-6.5px) rotate(-45deg)!important; }
+  .mobile-menu{
+    position:fixed; inset:0; padding-top:76px; background-color:var(--bg);
+    z-index:1300; display:flex; flex-direction:column; overflow-y:auto;
+    padding-left:24px; padding-right:24px; padding-bottom:32px;
+    transform:translateY(-12px); opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s linear .25s;
+  }
+  .mobile-menu.open{ opacity:1; visibility:visible; transform:translateY(0); pointer-events:auto; transition:opacity .25s var(--ease),transform .25s var(--ease); }
+  @media(min-width:880px){ .mobile-menu{ display:none; } }
+  .mobile-menu ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-top:1px solid var(--line); }
+  .mobile-menu a{ text-decoration:none; color:var(--ink); font-family:'Archivo Black',sans-serif; font-size:32px; padding:18px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .mobile-menu .mobile-cta{ margin-top:40px; padding-top:32px; display:flex; flex-direction:column; gap:14px; }
+  .mobile-menu .mobile-cta a{ color:var(--ink); text-decoration:none; font-family:'DM Sans',sans-serif; font-size:1rem; border-bottom:none; padding:0; display:inline-flex; align-items:center; gap:8px; }
+  .back-link{
+    display:inline-block; margin-bottom:40px;
+    font-weight:600; text-decoration:underline;
+    text-decoration-color:var(--accent); text-underline-offset:4px; text-decoration-thickness:1.5px;
+    color:var(--ink); transition:color .2s var(--ease), text-decoration-color .2s var(--ease);
+  }
+  .back-link:hover{ color:var(--accent-text); }
+
+  .hero{
+    aspect-ratio: 16/9;
+    max-height: 480px;
+    background: linear-gradient(135deg, var(--bg-soft), #E3DCD0);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--ink-soft);
+  }
+  .hero svg{ width:80px; height:80px; opacity:.25; }
+  .content{
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 48px 24px 96px;
+  }
+  .tag{
+    font-size:13px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase;
+    color:var(--accent-text); margin:0 0 14px;
+  }
+  h1{
+    font-family:'Archivo Black',sans-serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    line-height:1.1; margin:0 0 32px;
+  }
+  .meta{
+    display:flex; flex-wrap:wrap; gap:24px;
+    padding: 20px 0; margin:0 0 48px;
+    border-top:1px solid var(--line); border-bottom:2px solid var(--line);
+  }
+  .meta div{ font-size:14px; }
+  .meta dt{ font-weight:700; text-transform:uppercase; letter-spacing:0.1em; font-size:11px; color:var(--ink-soft); margin:0 0 6px; }
+  .meta dd{ margin:0; color:var(--ink-soft); }
+  h2{ font-family:'Archivo Black',sans-serif; font-size:1.3rem; margin:48px 0 12px; }
+  h2:first-of-type{ margin-top:0; }
+  h3{ font-family:'Archivo Black',sans-serif; font-size:1rem; margin:32px 0 8px; color:var(--ink); }
+  p{ color:var(--ink-soft); line-height:1.8; margin:0 0 16px; }
+  ul{ color:var(--ink-soft); line-height:1.8; margin:0 0 16px; padding-left:20px; }
+  ul li{ margin-bottom:6px; }
+  strong{ color:var(--ink); font-weight:700; }
+  .meta-team{ font-size:14px; line-height:1.7; color:var(--ink-soft); }
+  .section-divider{ border:none; border-top:2px solid var(--line); margin:48px 0; }
+  .device-row{ display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:28px 0; align-items:end; }
+  @media(max-width:640px){ .device-row{ grid-template-columns:1fr; } }
+  .device-phones{ display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:28px 0; }
+  @media(max-width:640px){ .device-phones{ grid-template-columns:1fr; } }
+  .device-laptop{ position:relative; width:100%; }
+  .device-laptop__screen{ background:#111; border:2px solid #111; border-radius:8px 8px 0 0; padding:4px; padding-bottom:0; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+  .device-laptop__screen img{ display:block; width:100%; border-radius:2px; }
+  .device-laptop__base{ height:12px; background:linear-gradient(180deg,#d0cec9,#b5b2ab); border-radius:0 0 4px 4px; position:relative; }
+  .device-laptop__base::after{ content:''; position:absolute; left:50%; transform:translateX(-50%); bottom:0; width:30%; height:3px; background:#a09d97; border-radius:2px 2px 0 0; }
+  .device-phone{ position:relative; width:55%; margin:0 auto; }
+  @media(max-width:640px){ .device-phone{ width:85%; } }
+  .device-phone__shell{ background:#1a1a1a; border-radius:28px; padding:10px 8px; border:3px solid #333; box-shadow:0 4px 16px rgba(0,0,0,.22); }
+  .device-phone__shell::before{ content:''; display:block; width:40px; height:5px; background:#333; border-radius:3px; margin:0 auto 8px; }
+  .device-phone__shell img{ display:block; width:100%; border-radius:4px; }
+  .device-phone__shell::after{ content:''; display:block; width:32px; height:32px; border:2px solid #444; border-radius:50%; margin:10px auto 0; }
+  .deliverables{ background:var(--bg-soft); border:2px solid var(--line); padding:24px 28px; margin-top:16px; }
+  .deliverables ul{ margin:0; }
+  .case-img{ display:block; width:75%; margin:20px 0; border:2px solid var(--line); }
+  .case-imgs{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:20px 0; width:75%; }
+  .case-imgs .case-img{ width:100%; margin:0; }
+  @media(max-width:640px){ .case-imgs{ grid-template-columns:1fr; width:100%; } .case-img{ width:100%; } }
+  @media(prefers-reduced-motion:reduce){ *{ transition-duration:.01ms!important; } }
+  .footer{
+    background: var(--ink);
+    color: var(--bg);
+    padding: 72px 0 32px;
+  }
+  .footer-inner{
+    max-width:var(--container); margin:0 auto; padding:0 24px;
+  }
+  @media(min-width:1024px){ .footer-inner{ padding:0 48px; } }
+  .footer-top{
+    display:grid;
+    gap: 48px;
+    grid-template-columns: 1fr;
+    padding-bottom: 48px;
+    border-bottom: 1px solid rgba(246,243,238,0.12);
+  }
+  @media(min-width:760px){ .footer-top{ grid-template-columns: 1.3fr 1fr 1fr; } }
+  .footer-brand .logo-mark{ border-color: var(--bg); color: var(--bg); border-radius:0; border:2px solid var(--bg); display:flex; align-items:center; justify-content:center; width:42px; height:42px; font-family:"Archivo Black",sans-serif; font-size:15px; }
+  .footer-brand .logo-text{ color: var(--bg); font-family:"Archivo Black",sans-serif; font-size:17px; }
+  .footer-brand .logo{ display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .footer-brand p{
+    color: rgba(246,243,238,0.6);
+    max-width: 36ch;
+    margin: 20px 0 0;
+    font-size: 0.95rem;
+    line-height:1.7;
+  }
+  .footer h4{
+    font-family:"Archivo Black", sans-serif;
+    font-weight:400;
+    font-size: 1.1rem;
+    margin: 0 0 20px;
+    color: rgba(246,243,238,0.5);
+  }
+  .footer ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; }
+  .footer a{
+    color: var(--bg);
+    text-decoration:none;
+    font-size: 0.98rem;
+    display:inline-flex; align-items:center; gap:8px;
+    transition: color .2s;
+  }
+  .footer a:hover{ color: #D7A988; }
+  .footer-bottom{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:flex-start;
+    padding-top: 28px;
+    font-size: 13px;
+    color: rgba(246,243,238,0.4);
+  }
+  @media(min-width:640px){ .footer-bottom{ flex-direction:row; justify-content:space-between; align-items:center; } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link" style="position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden">Przejdź do treści</a>
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="index.html" id="back-logo" class="logo" aria-label="Adam Majnert — strona główna">
+      <span class="logo-mark">AM</span>
+      <span class="logo-text">Adam Majnert</span>
+    </a>
+    <nav aria-label="Główna nawigacja">
+      <ul class="nav-links">
+        <li><a href="index.html#projekty">Projekty</a></li>
+        <li><a href="index.html#o-mnie">O mnie</a></li>
+        <li><a href="mailto:adam.majnert93@gmail.com">Kontakt</a></li>
+        <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener">Moje CV</a></li>
+      </ul>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Otwórz menu">
+      <svg viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="0" y1="1" x2="20" y2="1"/><line x1="0" y1="7" x2="20" y2="7"/><line x1="0" y1="13" x2="20" y2="13"/></svg>
+      <span class="menu-label" aria-hidden="true">Menu</span>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <ul>
+    <li><a href="index.html#projekty" data-close>Projekty <span aria-hidden="true">→</span></a></li>
+    <li><a href="index.html#o-mnie" data-close>O mnie <span aria-hidden="true">→</span></a></li>
+    <li><a href="mailto:adam.majnert93@gmail.com" data-close>Kontakt <span aria-hidden="true">→</span></a></li>
+    <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener" data-close>Moje CV <span aria-hidden="true">→</span></a></li>
+  </ul>
+  <div class="mobile-cta">
+    <a href="https://pl.linkedin.com/in/adam-majnert" target="_blank" rel="noopener">LinkedIn ↗</a>
+  </div>
+</div>
+
+
+<main class="content" id="content">
+  <a id="back-link" href="index.html#projekty" class="back-link">← Wróć do projektów</a>
+  <p class="tag">Medycyna · Architektura informacji</p>
+  <h1>Nowa architektura informacji na luxmed.pl</h1>
+  <dl class="meta">
+    <div><dt>Moja rola</dt><dd>Lead UX Designer</dd></div>
+    <div>
+      <dt>Narzędzia i metody</dt>
+      <dd class="meta-team">Affinity Mapping, Card Sorting, IDI, Stakeholder Mapping,<br>Testy użyteczności, FigJam, Figma, Google Analytics 4, Hotjar</dd>
+    </div>
+    <div>
+      <dt>Zespół</dt>
+      <dd class="meta-team">Lead UX Designer (ja), Badacz UX, Product Owner,<br>Ecommerce Manager, Specjalista SEO, Dyrektor Marketingu,<br>Przedstawiciele linii biznesowych, Koordynatorzy strony</dd>
+    </div>
+  </dl>
+
+  <h2>Wyzwanie</h2>
+  <p>LUX MED to jedna z największych prywatnych sieci medycznych w Polsce. Jej strona internetowa obsługuje miliony użytkowników rocznie — pacjentów szukających informacji o usługach, cennikach i możliwości kontaktu. Mimo skali, nawigacja serwisu od lat generowała problemy, które dotykały zarówno użytkowników, jak i samą organizację.</p>
+  <p>Problem nie był jednostkowy. Sygnały płynęły z wielu stron jednocześnie:</p>
+  <ul>
+    <li>Przedstawiciele linii biznesowych zgłaszali, że kluczowe podstrony są praktycznie niewidoczne — użytkownicy po prostu ich nie znajdowali.</li>
+    <li>CEO zwracał uwagę na trudny dostęp do sekcji „O nas / O firmie".</li>
+    <li>Dział HR narzekał, że zakładka „Kariera" nie jest dostępna z głównej nawigacji.</li>
+    <li>Dane analityczne i nagrania sesji z Hotjara potwierdzały te obserwacje liczbami.</li>
+  </ul>
+  <p>Do tego dochodziły problemy z dostępnością (WCAG) i ogólną użytecznością nawigacji. Projekt miał odpowiedzieć na wszystkie te potrzeby jednocześnie — poprawić znajdywalność treści, uprościć strukturę i sprawić, żeby nawigacja działała zarówno dla użytkowników, jak i dla celów biznesowych organizacji.</p>
+
+  <hr class="section-divider">
+
+  <h2>Proces</h2>
+  <p>Projekt był inicjatywą oddolną — nie wynikał z formalnego zlecenia, lecz z nagromadzenia problemów, które trudno było ignorować. Całość koordynowałem samodzielnie, angażując odpowiednich ludzi na właściwych etapach.</p>
+
+  <h3>1. Zebranie i ustrukturyzowanie wiedzy</h3>
+  <p>Zamiast zaczynać od rysowania makiet, pierwszym krokiem było zebranie wszystkiego, co już wiedzieliśmy o problemach. Przejrzałem i skatalogowałem cztery źródła danych:</p>
+  <ul>
+    <li><strong>Audyt ekspercki</strong> — błędy zidentyfikowane na podstawie heurystyk i dobrych praktyk UX</li>
+    <li><strong>Raporty jakościowe</strong> — wnioski z wcześniejszych badań użyteczności (m.in. testowanie ścieżki zakupu abonamentów i usług FFS)</li>
+    <li><strong>Dane analityczne</strong> — raporty z Google Analytics 4 i nagrania sesji z Hotjara</li>
+    <li><strong>Komentarze użytkowników</strong> — bezpośrednie opinie dotyczące strony</li>
+  </ul>
+  <p>Każde źródło otrzymało osobny kolor karteczki w FigJam. Dzięki temu od razu widać było, czy dany problem pojawia się tylko w danych, czy potwierdzają go też użytkownicy w badaniach.</p>
+
+  <div class="case-imgs">
+    <img src="assets/wyglad_kategorii_karteczek.webp" alt="" class="case-img">
+    <img src="assets/wyglad_karteczek_AI.webp" alt="" class="case-img">
+  </div>
+
+  <h3>2. Affinity Mapping — od chaosu do wzorców</h3>
+  <p>Wszystkie zebrane insighty trafiły na tablicę w FigJam. Pogrupowałem je metodą Affinity Mappingu, szukając powtarzających się wzorców i obszarów, w których problemy kumulują się najbardziej.</p>
+  <div class="case-imgs">
+    <img src="assets/wyglad_kategoryzacji_karteczek.webp" alt="" class="case-img">
+    <img src="assets/affinity_mapping_AI.webp" alt="" class="case-img">
+  </div>
+  <img src="assets/przyklad_grupy_ai.webp" alt="" class="case-img">
+  <p>Kilka kluczowych obserwacji, które wyłoniły się z analizy:</p>
+  <p><strong>Problemy z nawigacją i znajdywalnością:</strong></p>
+  <ul>
+    <li>Użytkownicy nie byli świadomi istnienia menu drugiego poziomu — brakowało wizualnych sygnałów (affordancji) sugerujących, że można je rozwinąć.</li>
+  </ul>
+  <img src="assets/brakswiadomosciafordancji.webp" alt="" class="case-img">
+  <ul>
+    <li>„Dolna" nawigacja na stronie głównej znajdowała się poniżej hero bannera i przy typowej rozdzielczości ekranu w ogóle nie była widoczna w pierwszym widoku.</li>
+  </ul>
+  <img src="assets/hotjarwidocznosc.webp" alt="" class="case-img">
+  <ul>
+    <li>Sticky menu na desktopie zajmowało przy rozdzielczości 1280×768 px niemal jedną trzecią ekranu, drastycznie ograniczając przestrzeń na treść.</li>
+  </ul>
+  <img src="assets/nawigacjadesktop.webp" alt="" class="case-img">
+  <ul>
+    <li>Po przejściu ze strony głównej na podstronę linii biznesowej nawigacja się zmieniała — użytkownicy tracili orientację i mieli trudności z powrotem.</li>
+    <li>Użytkownicy nie rozumieli różnicy między pakietami usług a abonamentami — terminologia była niejasna.</li>
+  </ul>
+  <p><strong>Przeciążenie poznawcze:</strong></p>
+  <ul>
+    <li>Menu drugiego poziomu zawierało zbyt wiele elementów naraz, co rozpraszało uwagę zamiast pomagać w nawigacji.</li>
+  </ul>
+  <img src="assets/przeciazenie_poznawcze.webp" alt="" class="case-img">
+  <p><strong>Problemy z dostępnością (WCAG):</strong></p>
+  <ul>
+    <li>Brak widocznego focusu przy nawigacji klawiaturą.</li>
+    <li>Nieprawidłowa kolejność tabulacji.</li>
+    <li>Brak landmarku <code>navigation</code> w kodzie strony.</li>
+  </ul>
+  <p><strong>Dane ilościowe z GA4:</strong></p>
+  <ul>
+    <li>Do niektórych najczęściej odwiedzanych stron (np. Cennik) nie można było dotrzeć przez nawigację główną.</li>
+    <li>Znacząca liczba kliknięć w element „Dla Pacjenta" mogła świadczyć o dwóch rzeczach: część użytkowników nie orientowała się, że już znajduje się na tej wersji strony, a część prawdopodobnie szukała sekcji samoobsługowej — informacji dla pacjenta, takich jak np. jak przygotować się do badań.</li>
+  </ul>
+  <img src="assets/klikalnoscldapacjenta.webp" alt="" class="case-img">
+  <ul>
+    <li>Zdecydowana większość wejść — zarówno na mobile, jak i desktopie — to przejścia do logowania w portalu pacjenta.</li>
+    <li>Współczynnik zaangażowania na stronie głównej wynosił 37–41% dla obu platform.</li>
+    <li>Analiza wyszukiwarki wewnętrznej ujawniła powtarzające się frazy — do części z nich nie dało się dotrzeć przez nawigację w ogóle.</li>
+  </ul>
+
+  <h3>3. Wywiady z interesariuszami (IDI)</h3>
+  <p>Przed przystąpieniem do projektowania przeprowadziłem ustrukturyzowane wywiady indywidualne z kluczowymi interesariuszami: ecommerce managerem, Product Ownerami, specjalistą SEO, przedstawicielami linii biznesowych, Dyrektorem Marketingu i koordynatorami strony. Celem było poznanie wymagań, ograniczeń i priorytetów każdego z obszarów — zanim zacznę cokolwiek projektować.</p>
+
+  <h3>4. Card Sorting</h3>
+  <p>Wylistowałem wszystkie istniejące podstrony serwisu oraz te, których brakowało w nawigacji. Każda podstrona trafiła na osobną karteczkę. Następnie przeprowadziłem sesje card sortingu z Product Ownerami i innymi projektantami, żeby sprawdzić, jak naturalnie grupują te treści i jak je nazywają. Wyniki stały się podstawą do zbudowania nowej mapy nawigacji.</p>
+
+  <img src="assets/wylistowanieipogrupowaniekarteczek.webp" alt="" class="case-img">
+
+  <h3>5. Projektowanie i iteracje</h3>
+  <p>Na podstawie zebranych danych narysowałem mapę nawigacji, a następnie pierwsze makiety. Kolejne tygodnie to iteracyjne zbieranie feedbacku od interesariuszy i stopniowe dopracowywanie rozwiązania. Na etapie testów użyteczności zweryfikowaliśmy znajdywalność elementów w nowej nawigacji — jedna ze zmian po badaniach: Cennik usług pojawił się nie tylko w zakładce „Dla Pacjenta", ale też bezpośrednio w sekcji usług.</p>
+
+  <img src="assets/mapanawigacji.webp" alt="" class="case-img">
+
+  <hr class="section-divider">
+
+  <h2>Rozwiązanie</h2>
+  <p>Efektem prac jest projekt nawigacji odpowiadający jednocześnie na potrzeby użytkowników i wymagania organizacji. Kluczowe zmiany:</p>
+  <ul>
+    <li>Uproszczona, spójna struktura nawigacji działająca tak samo na stronie głównej i podstronach</li>
+    <li>Dostępność kluczowych sekcji (Cennik, Kariera, O nas) bezpośrednio z nawigacji głównej</li>
+    <li>Wyeliminowanie przeciążenia poznawczego w menu drugiego poziomu — usunięcie rozpraszaczy uwagi oraz pogrupowanie elementów w logiczne kategorie, dzięki czemu użytkownik szybciej skanuje dostępne opcje.</li>
+    <li>Poprawki dostępności zgodne z WCAG: widoczny focus, poprawna kolejność tabulacji, landmark navigation</li>
+    <li>Artykuły zostały wyróżnione i włączone do głównej nawigacji — decyzja podyktowana również względami SEO, ponieważ obecność treści artykułowych w nawigacji głównej pozytywnie wpływa na indeksowanie strony.</li>
+    <li>Projekt podzielony na dwie fazy: faza 1 dostosowuje nawigację do możliwości obecnego CMS-u i istniejącej struktury, faza 2 zakłada głębsze zmiany w logice nawigacji — zagnieżdżanie i schodzenie poziom niżej. Obecne ograniczenia techniczne uniemożliwiały wprowadzenie tych zmian od razu.</li>
+  </ul>
+  <h3>Faza 1:</h3>
+  <div class="device-phones">
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/mobile_menu_faza1.webp" alt="">
+      </div>
+    </div>
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/mobile_menu_pakiety_faza1.webp" alt="">
+      </div>
+    </div>
+  </div>
+  <div class="device-laptop" style="margin:0 0 28px;">
+    <div class="device-laptop__screen" style="overflow:hidden; aspect-ratio:21/9; background:#e8e8e8; display:flex; align-items:flex-start; justify-content:center;">
+      <img src="assets/desktop_menu_pakiety_faza1.webp" alt="" style="width:100%; display:block;">
+    </div>
+    <div class="device-laptop__base"></div>
+  </div>
+
+  <h3>Faza 2:</h3>
+  <div class="device-phones">
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/Menu_mobile_faza2.webp" alt="">
+      </div>
+    </div>
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/mobile pakiety medyczne abo_faza2.webp" alt="">
+      </div>
+    </div>
+  </div>
+  <div class="device-laptop" style="margin:0 0 28px;">
+    <div class="device-laptop__screen" style="overflow:hidden;">
+      <img src="assets/desktop_pakiety_faza2.webp" alt="" style="width:100%; display:block;">
+    </div>
+    <div class="device-laptop__base"></div>
+  </div>
+
+  <hr class="section-divider">
+
+  <h2>Efekt</h2>
+  <p>Projekt nie został wdrożony. W trakcie prac w LUX MED rozpoczęła się restrukturyzacja połączona ze zmianą strategii i rebrandingiem — decyzje o zmianach na stronie zostały zamrożone do czasu ustabilizowania nowego kierunku.</p>
+  <p>Świadomie zamieszczam ten projekt w portfolio, bo pokazuje coś, co wdrożone case study nie zawsze oddają: jak wygląda rzetelny, kompleksowy proces UX — od diagnozy problemu, przez badania z wieloma interesariuszami, po iteracyjne projektowanie oparte na danych. Projekt zatrzymały czynniki zewnętrzne, nie jakość rozwiązania.</p>
+
+  <div class="deliverables">
+    <p><strong>Deliverables powstałe w ramach projektu:</strong></p>
+    <ul>
+      <li>Pełna analiza insightów z czterech źródeł danych (audyt, badania jakościowe, analityka, opinie użytkowników)</li>
+      <li>Mapa interesariuszy i wnioski z wywiadów IDI</li>
+      <li>Nowa mapa nawigacji</li>
+      <li>Makiety nawigacji mobile i desktop gotowe do testów</li>
+    </ul>
+  </div>
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="index.html" class="logo" aria-label="Adam Majnert — strona główna">
+          <span class="logo-mark">AM</span>
+          <span class="logo-text">Adam Majnert</span>
+        </a>
+        <p>Projektant UX/Product Designer specjalizujący się w finansach, ubezpieczeniach i medycynie. Otwarty na nowe projekty i współpracę.</p>
+      </div>
+      <div>
+        <h4>Nawigacja</h4>
+        <ul>
+          <li><a href="index.html#projekty">Projekty</a></li>
+          <li><a href="index.html#o-mnie">O mnie</a></li>
+          <li><a href="mailto:adam.majnert93@gmail.com">Kontakt</a></li>
+          <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener">Moje CV ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Kontakt</h4>
+        <ul>
+          <li><a href="mailto:adam.majnert93@gmail.com">adam.majnert93@gmail.com</a></li>
+          <li><a href="https://pl.linkedin.com/in/adam-majnert" target="_blank" rel="noopener">LinkedIn ↗</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Adam Majnert. Wszelkie prawa zastrzeżone.</p>
+      <p>Zaprojektowane i zbudowane z dbałością o detal.</p>
+    </div>
+  </div>
+</footer>
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var target = params.get("from") || "index.html";
+  var bl = document.getElementById("back-link");
+  var logo = document.getElementById("back-logo");
+  if(bl) bl.href = target + '#projekty';
+  if(logo) logo.href = target;
+  
+  // mobile menu
+  var menuToggle = document.getElementById('menuToggle');
+  var mobileMenu = document.getElementById('mobileMenu');
+  if(menuToggle && mobileMenu){
+    menuToggle.addEventListener('click', function(){
+      var open = menuToggle.getAttribute('aria-expanded') === 'true';
+      menuToggle.setAttribute('aria-expanded', String(!open));
+      mobileMenu.classList.toggle('open');
+    });
+    mobileMenu.querySelectorAll('[data-close]').forEach(function(a){
+      a.addEventListener('click', function(){
+        menuToggle.setAttribute('aria-expanded','false');
+        mobileMenu.classList.remove('open');
+      });
+    });
+  }
+  // nav scroll
+  var navEl = document.getElementById('nav');
+  if(navEl){
+    window.addEventListener('scroll', function(){ navEl.classList.toggle('scrolled', window.scrollY > 10); }, {passive:true});
+  }
+})();
+</script>
+</body>
+</html>

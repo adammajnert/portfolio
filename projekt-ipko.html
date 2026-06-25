@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Historia operacji w iPKO — Adam Majnert</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2260%22%20height%3D%2260%22%20fill%3D%22%23FFFAF0%22%20stroke%3D%22%231a1815%22%20stroke-width%3D%223%22/%3E%3Ctext%20x%3D%2232%22%20y%3D%2238%22%20text-anchor%3D%22middle%22%20font-family%3D%22Georgia%2C%20serif%22%20font-size%3D%2220%22%20font-weight%3D%22700%22%20letter-spacing%3D%221%22%20fill%3D%22%231a1815%22%3EAM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #FFFAF0; --bg-soft: #FFE8B8; --ink: #161410; --ink-soft: #545454;
+    --line: #161410; --accent: #2D5BFF; --accent-text: #1A3FCC;
+    --surface: #FFFFFF; --container: 1240px; --ease: cubic-bezier(.16,1,.3,1);
+  }
+  *, *::before, *::after{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--bg); color:var(--ink); font-family:'DM Sans',-apple-system,sans-serif; line-height:1.6; }
+  a{ color:inherit; }
+  .nav{
+    position:sticky; top:0; z-index:1350;
+    background:rgb(255,250,240);
+    border-bottom:1px solid var(--line);
+    transition:border-color .3s var(--ease),box-shadow .3s var(--ease);
+  }
+  
+  .nav.scrolled{ border-color:var(--line); box-shadow:0 1px 0 rgba(0,0,0,0.02); }
+  .nav-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    height:76px; max-width:var(--container); margin:0 auto; padding:0 24px;
+  }
+  @media(min-width:1024px){ .nav-inner{ padding:0 48px; } }
+  .logo{ display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink); flex-shrink:0; }
+  .logo-mark{
+    width:42px; height:42px; border-radius:0; border:2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Archivo Black',sans-serif; font-size:15px; letter-spacing:0.5px;
+    transition:background .25s var(--ease),color .25s var(--ease),transform .25s var(--ease);
+  }
+  .logo:hover .logo-mark{ background:var(--ink); color:var(--bg); transform:rotate(-8deg); }
+  .logo-text{ font-family:'Archivo Black',sans-serif; font-size:17px; letter-spacing:0.02em; display:none; }
+  @media(min-width:640px){ .logo-text{ display:block; } }
+  .nav-links{
+    display:none; align-items:center; gap:40px; list-style:none; margin:0; padding:0;
+    font-size:15px; font-weight:500;
+  }
+  @media(min-width:880px){ .nav-links{ display:flex; } }
+  .nav-links a{
+    text-decoration:none; position:relative; padding:6px 2px; color:var(--ink);
+    transition:color .2s var(--ease);
+  }
+  .nav-links a::after{
+    content:''; position:absolute; left:0; right:100%; bottom:-2px;
+    height:1.5px; background:var(--accent); transition:right .3s var(--ease);
+  }
+  .nav-links a:hover{ color:var(--accent-text); }
+  .nav-links a:hover::after{ right:0; }
+  .menu-toggle{
+    position:relative; z-index:1400; display:flex; align-items:center; justify-content:center;
+    width:44px; height:44px; border-radius:0; border:none; background:transparent;
+    cursor:pointer; flex-direction:column; gap:5px; padding:0;
+  }
+  @media(min-width:880px){ .menu-toggle{ display:none; } }
+  .menu-label{ font-size:9px; font-weight:700; letter-spacing:0.08em; color:var(--ink); line-height:1; margin-top:1px; }
+  .menu-toggle svg{ display:block; width:20px; height:14px; }
+  .menu-toggle svg line{ stroke:currentColor; stroke-width:1.5; stroke-linecap:square; transition:opacity .2s var(--ease),transform .3s var(--ease); transform-origin:50% 50%; transform-box:fill-box; }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(1){ transform:translateY(5px) rotate(45deg); }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(2){ opacity:0; }
+  .menu-toggle[aria-expanded="true"] svg line:nth-child(3){ transform:translateY(-5px) rotate(-45deg); }
+  .menu-toggle[aria-expanded="true"] span:nth-child(1){ transform:translateY(6.5px) rotate(45deg)!important; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(2){ opacity:0!important; }
+  .menu-toggle[aria-expanded="true"] span:nth-child(3){ transform:translateY(-6.5px) rotate(-45deg)!important; }
+  .mobile-menu{
+    position:fixed; inset:0; padding-top:76px; background-color:var(--bg);
+    z-index:1300; display:flex; flex-direction:column; overflow-y:auto;
+    padding-left:24px; padding-right:24px; padding-bottom:32px;
+    transform:translateY(-12px); opacity:0; visibility:hidden; pointer-events:none;
+    transition:opacity .25s var(--ease),transform .25s var(--ease),visibility 0s linear .25s;
+  }
+  .mobile-menu.open{ opacity:1; visibility:visible; transform:translateY(0); pointer-events:auto; transition:opacity .25s var(--ease),transform .25s var(--ease); }
+  @media(min-width:880px){ .mobile-menu{ display:none; } }
+  .mobile-menu ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border-top:1px solid var(--line); }
+  .mobile-menu a{ text-decoration:none; color:var(--ink); font-family:'Archivo Black',sans-serif; font-size:32px; padding:18px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  .mobile-menu .mobile-cta{ margin-top:40px; padding-top:32px; display:flex; flex-direction:column; gap:14px; }
+  .mobile-menu .mobile-cta a{ color:var(--ink); text-decoration:none; font-family:'DM Sans',sans-serif; font-size:1rem; border-bottom:none; padding:0; display:inline-flex; align-items:center; gap:8px; }
+  .back-link{
+    display:inline-block; margin-bottom:40px;
+    font-weight:600; text-decoration:underline;
+    text-decoration-color:var(--accent); text-underline-offset:4px; text-decoration-thickness:1.5px;
+    color:var(--ink); transition:color .2s var(--ease), text-decoration-color .2s var(--ease);
+  }
+  .back-link:hover{ color:var(--accent-text); }
+
+  .hero{
+    aspect-ratio:16/9; max-height:480px;
+    background:linear-gradient(135deg,var(--bg-soft),#E3DCD0);
+    display:flex; align-items:center; justify-content:center; color:var(--ink-soft);
+  }
+  .hero svg{ width:80px; height:80px; opacity:.25; }
+  .content{ max-width:var(--container); margin:0 auto; padding:48px 24px 96px; }
+  .tag{ font-size:13px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; color:var(--accent-text); margin:0 0 14px; }
+  h1{ font-family:'Archivo Black',sans-serif; font-size:clamp(1.8rem,4vw,2.8rem); line-height:1.1; margin:0 0 32px; }
+  .meta{ display:flex; flex-wrap:wrap; gap:24px; padding:20px 0; margin:0 0 48px; border-top:1px solid var(--line); border-bottom:2px solid var(--line); }
+  .meta div{ font-size:14px; }
+  .meta dt{ font-weight:700; text-transform:uppercase; letter-spacing:0.1em; font-size:11px; color:var(--ink-soft); margin:0 0 6px; }
+  .meta dd{ margin:0; color:var(--ink-soft); }
+  h2{ font-family:'Archivo Black',sans-serif; font-size:1.3rem; margin:48px 0 12px; }
+  h2:first-of-type{ margin-top:0; }
+  h3{ font-family:'Archivo Black',sans-serif; font-size:1rem; margin:32px 0 8px; color:var(--ink); }
+  p{ color:var(--ink-soft); line-height:1.8; margin:0 0 16px; }
+  ul{ color:var(--ink-soft); line-height:1.8; margin:0 0 16px; padding-left:20px; }
+  ul li{ margin-bottom:6px; }
+  strong{ color:var(--ink); font-weight:700; }
+  .meta-team{ font-size:14px; line-height:1.7; color:var(--ink-soft); }
+  .section-divider{ border:none; border-top:2px solid var(--line); margin:48px 0; }
+  .deliverables{ background:var(--bg-soft); border:2px solid var(--line); padding:24px 28px; margin-top:16px; }
+  .deliverables ul{ margin:0; }
+  .case-img{ display:block; width:75%; margin:20px 0; border:2px solid var(--line); }
+  .case-imgs{ display:grid; grid-template-columns:1fr 1fr; gap:24px; margin:20px 0; align-items:end; }
+  .case-imgs .case-img{ width:100%; margin:0; }
+  @media(max-width:640px){ .case-imgs{ grid-template-columns:1fr; } .case-img{ width:100%; } }
+  .case-img-jobs{ width:50%; }
+  @media(max-width:640px){ .case-img-jobs{ width:100%; } }
+
+  /* Device mockups */
+  .device-row{ display:grid; grid-template-columns:1fr 1fr; gap:32px; margin:28px 0; align-items:end; }
+  @media(max-width:640px){ .device-row{ grid-template-columns:1fr; } }
+  .device-laptop{ position:relative; width:100%; }
+  .device-laptop__screen{
+    background:#111; border-radius:8px 8px 0 0;
+    border:2px solid #111; padding:4px; padding-bottom:0;
+    box-shadow:0 2px 8px rgba(0,0,0,.12);
+  }
+  .device-laptop__screen img{ display:block; width:100%; border-radius:2px; }
+  .device-laptop__base{
+    height:12px; background:linear-gradient(180deg,#d0cec9,#b5b2ab);
+    border-radius:0 0 4px 4px; position:relative;
+  }
+  .device-laptop__base::after{
+    content:''; position:absolute; left:50%; transform:translateX(-50%);
+    bottom:0; width:30%; height:3px; background:#a09d97; border-radius:2px 2px 0 0;
+  }
+  .device-phone{ position:relative; width:55%; margin:0 auto; }
+  @media(max-width:640px){ .device-phone{ width:85%; } }
+  .device-phone__shell{
+    background:#1a1a1a; border-radius:28px; padding:10px 8px;
+    border:3px solid #333; box-shadow:0 4px 16px rgba(0,0,0,.22);
+    position:relative;
+  }
+  .device-phone__shell::before{
+    content:''; display:block; width:40px; height:5px;
+    background:#333; border-radius:3px; margin:0 auto 8px;
+  }
+  .device-phone__shell img{ display:block; width:100%; border-radius:4px; }
+  .device-phone__shell::after{
+    content:''; display:block; width:32px; height:32px;
+    border:2px solid #444; border-radius:50%; margin:10px auto 0;
+  }
+  @media(prefers-reduced-motion:reduce){ *{ transition-duration:.01ms!important; } }
+  .footer{
+    background: var(--ink);
+    color: var(--bg);
+    padding: 72px 0 32px;
+  }
+  .footer-inner{
+    max-width:var(--container); margin:0 auto; padding:0 24px;
+  }
+  @media(min-width:1024px){ .footer-inner{ padding:0 48px; } }
+  .footer-top{
+    display:grid;
+    gap: 48px;
+    grid-template-columns: 1fr;
+    padding-bottom: 48px;
+    border-bottom: 1px solid rgba(246,243,238,0.12);
+  }
+  @media(min-width:760px){ .footer-top{ grid-template-columns: 1.3fr 1fr 1fr; } }
+  .footer-brand .logo-mark{ border-color: var(--bg); color: var(--bg); border-radius:0; border:2px solid var(--bg); display:flex; align-items:center; justify-content:center; width:42px; height:42px; font-family:"Archivo Black",sans-serif; font-size:15px; }
+  .footer-brand .logo-text{ color: var(--bg); font-family:"Archivo Black",sans-serif; font-size:17px; }
+  .footer-brand .logo{ display:flex; align-items:center; gap:10px; text-decoration:none; }
+  .footer-brand p{
+    color: rgba(246,243,238,0.6);
+    max-width: 36ch;
+    margin: 20px 0 0;
+    font-size: 0.95rem;
+    line-height:1.7;
+  }
+  .footer h4{
+    font-family:"Archivo Black", sans-serif;
+    font-weight:400;
+    font-size: 1.1rem;
+    margin: 0 0 20px;
+    color: rgba(246,243,238,0.5);
+  }
+  .footer ul{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px; }
+  .footer a{
+    color: var(--bg);
+    text-decoration:none;
+    font-size: 0.98rem;
+    display:inline-flex; align-items:center; gap:8px;
+    transition: color .2s;
+  }
+  .footer a:hover{ color: #D7A988; }
+  .footer-bottom{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    align-items:flex-start;
+    padding-top: 28px;
+    font-size: 13px;
+    color: rgba(246,243,238,0.4);
+  }
+  @media(min-width:640px){ .footer-bottom{ flex-direction:row; justify-content:space-between; align-items:center; } }
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link" style="position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden">Przejdź do treści</a>
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="index.html" id="back-logo" class="logo" aria-label="Adam Majnert — strona główna">
+      <span class="logo-mark">AM</span>
+      <span class="logo-text">Adam Majnert</span>
+    </a>
+    <nav aria-label="Główna nawigacja">
+      <ul class="nav-links">
+        <li><a href="index.html#projekty">Projekty</a></li>
+        <li><a href="index.html#o-mnie">O mnie</a></li>
+        <li><a href="mailto:adam.majnert93@gmail.com">Kontakt</a></li>
+        <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener">Moje CV</a></li>
+      </ul>
+    </nav>
+    <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Otwórz menu">
+      <svg viewBox="0 0 20 14" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><line x1="0" y1="1" x2="20" y2="1"/><line x1="0" y1="7" x2="20" y2="7"/><line x1="0" y1="13" x2="20" y2="13"/></svg>
+      <span class="menu-label" aria-hidden="true">Menu</span>
+    </button>
+  </div>
+</header>
+<div class="mobile-menu" id="mobileMenu">
+  <ul>
+    <li><a href="index.html#projekty" data-close>Projekty <span aria-hidden="true">→</span></a></li>
+    <li><a href="index.html#o-mnie" data-close>O mnie <span aria-hidden="true">→</span></a></li>
+    <li><a href="mailto:adam.majnert93@gmail.com" data-close>Kontakt <span aria-hidden="true">→</span></a></li>
+    <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener" data-close>Moje CV <span aria-hidden="true">→</span></a></li>
+  </ul>
+  <div class="mobile-cta">
+    <a href="https://pl.linkedin.com/in/adam-majnert" target="_blank" rel="noopener">LinkedIn ↗</a>
+  </div>
+</div>
+
+
+<main class="content" id="content">
+  <a id="back-link" href="index.html#projekty" class="back-link">← Wróć do projektów</a>
+  <p class="tag">Finanse · Bankowość</p>
+  <h1>Historia operacji w iPKO</h1>
+  <dl class="meta">
+    <div><dt>Moja rola</dt><dd>UX Designer, Facylitator warsztatów</dd></div>
+    <div>
+      <dt>Narzędzia i metody</dt>
+      <dd class="meta-team">Jobs To Be Done, Affinity Mapping, How Might We…?,<br>Effort-Impact Matrix, FigJam</dd>
+    </div>
+    <div>
+      <dt>Zespół</dt>
+      <dd class="meta-team">UX Designer (ja), Lead UX Designer, Analityk Biznesowy,<br>Tester, UI Designer, Programista Frontend</dd>
+    </div>
+  </dl>
+
+  <h2>Wyzwanie</h2>
+  <p>Historia operacji to jedna z najczęściej używanych funkcji w bankowości internetowej. Użytkownicy wracają do niej regularnie — żeby sprawdzić konkretną transakcję, zweryfikować saldo, przygotować się do rozliczenia. Mimo tej centralnej roli, dotychczasowa wersja historii operacji w iPKO generowała problemy: użytkownicy mieli trudności ze znalezieniem tego, czego szukali, a sama sekcja nie odpowiadała na ich rzeczywiste potrzeby.</p>
+  <p>Celem projektu był kompleksowy redesign historii operacji — zidentyfikowanie miejsc powodujących problemy i zaprojektowanie rozwiązań, które rzeczywiście ułatwią codzienne korzystanie z serwisu.</p>
+
+  <hr class="section-divider">
+
+  <h2>Proces</h2>
+
+  <h3>1. Jobs To Be Done — co użytkownik naprawdę chce zrobić</h3>
+  <p>Punktem startowym było rozpisanie Jobs To Be Done dla historii operacji. Zamiast pytać „czego brakuje na stronie", zapytałem: jakie zadania użytkownik próbuje wykonać, kiedy sięga po historię operacji?</p>
+  <p>To ćwiczenie wykonałem samodzielnie, a następnie przedstawiłem wyniki zespołowi do weryfikacji i akceptacji. Wspólne zatwierdzenie JTBD dało nam solidny punkt odniesienia na kolejnych etapach — każda decyzja projektowa mogła być oceniana przez pryzmat konkretnego zadania użytkownika.</p>
+
+  <img src="assets/JOBS_ipko.webp" alt="" class="case-img case-img-jobs">
+
+  <h3>2. Zebranie i analiza danych</h3>
+  <p>Przed przystąpieniem do projektowania zebrałem dane z kilku źródeł:</p>
+  <ul>
+    <li><strong>Audyt UX i obserwacje zespołu</strong> — przegląd obecnej historii operacji pod kątem heurystyk i dobrych praktyk, uzupełniony o uwagi członków zespołu UX/UI zebrane przez interaktywną tablicę w FigJamie</li>
+    <li><strong>Komentarze klientów</strong> — bezpośrednie opinie użytkowników na temat problemów z sekcją</li>
+    <li><strong>Benchmark konkurencji</strong> — analiza tego, jak podobne funkcje rozwiązują inne banki</li>
+  </ul>
+
+  <h3>3. Affinity Mapping i generowanie rozwiązań</h3>
+  <p>Zebrane dane przeanalizowałem metodą Affinity Mappingu — pogrupowałem insighty w kategorie problemów, szukając wzorców i powtarzających się motywów.</p>
+  <p>Dla każdej kategorii problemów zastosowałem metodę <strong>How Might We…?</strong>, żeby wygenerować konkretne pomysły na funkcje. Efektem była lista potencjalnych rozwiązań odpowiadających na zidentyfikowane potrzeby użytkowników.</p>
+
+  <div class="case-imgs">
+    <img src="assets/karteczki_pogrupowane.webp" alt="" class="case-img">
+    <img src="assets/karteczki_pogrupowane_cd.webp" alt="" class="case-img">
+  </div>
+
+  <h3>4. Priorytetyzacja — Effort-Impact Matrix</h3>
+  <p>Wszystkie wypracowane funkcje umieściłem na Effort-Impact Matrix razem z zespołem. Pozwoliło to jasno określić, co wdrażamy w pierwszej kolejności i co planujemy na kolejne fazy. Efektem była czytelna lista priorytetów i gotowy backlog do kolejnych wydań.</p>
+
+  <div class="case-imgs" style="align-items:start">
+    <img src="assets/impact-effort-matrix.webp" alt="" class="case-img">
+    <img src="assets/lista funkcjonalnosci.webp" alt="" class="case-img">
+  </div>
+
+  <hr class="section-divider">
+
+  <h2>Rozwiązanie</h2>
+  <p>Przeprojektowana historia operacji w iPKO z trzema kluczowymi zmianami funkcjonalnymi:</p>
+  <p><strong>Zaawansowane filtry</strong> — nowy system filtrowania pozwalający użytkownikom precyzyjnie zawęzić listę transakcji według wielu kryteriów jednocześnie, zamiast przewijania całej historii.</p>
+  <div class="device-row">
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/dialog_mobile.webp" alt="">
+      </div>
+    </div>
+    <div class="device-laptop">
+      <div class="device-laptop__screen" style="overflow:hidden; aspect-ratio:16/10; background:#e8e8e8; display:flex; align-items:center; justify-content:center; padding:16px;">
+        <img src="assets/dialog_desktop.webp" alt="" style="width:70%; display:block;">
+      </div>
+      <div class="device-laptop__base"></div>
+    </div>
+  </div>
+  <p><strong>Zakładki filtrujące rekordy</strong> — szybki dostęp do widoków pogrupowanych według statusu operacji: zrealizowane, oczekujące, blokady, odrzucone i anulowane. Użytkownik jednym kliknięciem zawęża listę bez konieczności konfigurowania filtrów.</p>
+  <div class="device-row">
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/historia operacji_mobile.webp" alt="">
+      </div>
+    </div>
+    <div class="device-laptop">
+      <div class="device-laptop__screen" style="overflow:hidden; aspect-ratio:16/10;">
+        <img src="assets/historiaoperacji.webp" alt="" style="width:100%; object-fit:cover; object-position:top; display:block;">
+      </div>
+      <div class="device-laptop__base"></div>
+    </div>
+  </div>
+  <p><strong>Inteligentna wyszukiwarka operacji</strong> — jedna z bardziej złożonych funkcji technicznie. Historia operacji w iPKO obejmuje rekordy sięgające ponad rok wstecz, które trafiają do osobnego systemu. Zaprojektowałem logikę wyszukiwarki, która podpowiada systemowi kontekst szukania — czy fraza dotyczy odbiorcy, tytułu przelewu, czy innego parametru. Funkcja przeszła testy użyteczności i została pomyślnie przyjęta przez użytkowników.</p>
+  <div class="device-row">
+    <div class="device-phone">
+      <div class="device-phone__shell">
+        <img src="assets/sposobszukaniafrazy_mobile.webp" alt="">
+      </div>
+    </div>
+    <div class="device-laptop">
+      <div class="device-laptop__screen" style="overflow:hidden; aspect-ratio:16/10; background:#e8e8e8; display:flex; align-items:center; justify-content:center; padding:16px;">
+        <img src="assets/sposobszukaniafrazy_desktop.webp" alt="" style="width:70%; display:block;">
+      </div>
+      <div class="device-laptop__base"></div>
+    </div>
+  </div>
+
+  <hr class="section-divider">
+
+  <h2>Efekt</h2>
+  <p>Po wdrożeniu odnotowano skrócenie czasu spędzanego przez użytkowników na stronie historii operacji. W kontekście tej funkcji to pozytywny sygnał — użytkownicy szybciej znajdowali to, czego szukali, zamiast długo przeglądać listę transakcji. Ze względu na restrykcje bezpieczeństwa danych obowiązujące w środowisku bankowym, szczegółowe dane analityczne objęte są NDA.</p>
+  <p>Warsztat i proces priorytetyzacji zaowocowały również czymś, co ma wartość wykraczającą poza pojedyncze wdrożenie: dobrze zdefiniowanym backlogiem funkcji na kolejne wydania, z jasnym uzasadnieniem priorytetów dla każdej z nich.</p>
+
+  <div class="deliverables">
+    <p><strong>Deliverables powstałe w ramach projektu:</strong></p>
+    <ul>
+      <li>Mapa Jobs To Be Done dla historii operacji zaakceptowana przez zespół</li>
+      <li>Wyniki Affinity Mappingu z pogrupowanymi kategoriami problemów</li>
+      <li>Lista funkcji z priorytetami na podstawie Effort-Impact Matrix</li>
+      <li>Makiety przeprojektowanej historii operacji — nowe filtry, zakładki i wyszukiwarka</li>
+      <li>Backlog funkcji do kolejnych wydań z uzasadnieniem priorytetów</li>
+    </ul>
+  </div>
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="index.html" class="logo" aria-label="Adam Majnert — strona główna">
+          <span class="logo-mark">AM</span>
+          <span class="logo-text">Adam Majnert</span>
+        </a>
+        <p>Projektant UX/Product Designer specjalizujący się w finansach, ubezpieczeniach i medycynie. Otwarty na nowe projekty i współpracę.</p>
+      </div>
+      <div>
+        <h4>Nawigacja</h4>
+        <ul>
+          <li><a href="index.html#projekty">Projekty</a></li>
+          <li><a href="index.html#o-mnie">O mnie</a></li>
+          <li><a href="mailto:adam.majnert93@gmail.com">Kontakt</a></li>
+          <li><a href="assets/Adam-Majnert_CV_PL.pdf" target="_blank" rel="noopener">Moje CV ↗</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Kontakt</h4>
+        <ul>
+          <li><a href="mailto:adam.majnert93@gmail.com">adam.majnert93@gmail.com</a></li>
+          <li><a href="https://pl.linkedin.com/in/adam-majnert" target="_blank" rel="noopener">LinkedIn ↗</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 Adam Majnert. Wszelkie prawa zastrzeżone.</p>
+      <p>Zaprojektowane i zbudowane z dbałością o detal.</p>
+    </div>
+  </div>
+</footer>
+<script>
+(function(){
+  var params = new URLSearchParams(window.location.search);
+  var target = params.get("from") || "index.html";
+  var bl = document.getElementById("back-link");
+  var logo = document.getElementById("back-logo");
+  if(bl) bl.href = target + '#projekty';
+  if(logo) logo.href = target;
+  
+  var menuToggle = document.getElementById('menuToggle');
+  var mobileMenu = document.getElementById('mobileMenu');
+  if(menuToggle && mobileMenu){
+    menuToggle.addEventListener('click', function(){
+      var open = menuToggle.getAttribute('aria-expanded') === 'true';
+      menuToggle.setAttribute('aria-expanded', String(!open));
+      mobileMenu.classList.toggle('open');
+    });
+    mobileMenu.querySelectorAll('[data-close]').forEach(function(a){
+      a.addEventListener('click', function(){
+        menuToggle.setAttribute('aria-expanded','false');
+        mobileMenu.classList.remove('open');
+      });
+    });
+  }
+  var navEl = document.getElementById('nav');
+  if(navEl){ window.addEventListener('scroll', function(){ navEl.classList.toggle('scrolled', window.scrollY > 10); }, {passive:true}); }
+})();
+</script>
+</body>
+</html>
